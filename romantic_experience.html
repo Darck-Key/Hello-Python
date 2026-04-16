@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Latidos de Luz</title>
+  <style>
+    :root {
+      --bg-1: #130f1d;
+      --bg-2: #241a33;
+      --bg-3: #3b2a47;
+      --surface: rgba(255, 255, 255, 0.08);
+      --surface-strong: rgba(255, 255, 255, 0.14);
+      --text-main: #efe8ff;
+      --text-soft: #c8bddf;
+      --accent: #e8a8c9;
+      --accent-2: #c3a6f6;
+      --ok: #b5f2d0;
+      --shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      font-family: "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text-main);
+      background: radial-gradient(circle at 20% 20%, #302145 0%, transparent 35%),
+                  radial-gradient(circle at 85% 15%, #3a2444 0%, transparent 30%),
+                  linear-gradient(140deg, var(--bg-1), var(--bg-2) 55%, var(--bg-3));
+      overflow-x: hidden;
+    }
+
+    body::before {
+      /* Textura sutil para dar profundidad al fondo */
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.03) 50%, transparent 70%);
+      mix-blend-mode: screen;
+      animation: sheen 14s linear infinite;
+      z-index: 0;
+    }
+
+    @keyframes sheen {
+      from { transform: translateX(-20%); }
+      to { transform: translateX(20%); }
+    }
+
+    .app {
+      position: relative;
+      min-height: 100vh;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+
+    .panel {
+      width: min(900px, 100%);
+      min-height: min(720px, 90vh);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 24px;
+      background: linear-gradient(160deg, var(--surface), rgba(255, 255, 255, 0.04));
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .phase {
+      position: absolute;
+      inset: 0;
+      padding: clamp(20px, 3vw, 36px);
+      transition: opacity 0.8s ease, transform 0.8s ease, visibility 0.8s;
+    }
+
+    .phase.hidden {
+      opacity: 0;
+      transform: scale(0.98);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* ================== FASE 1 ================== */
+    .game-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .title {
+      font-size: clamp(1.25rem, 3vw, 1.9rem);
+      letter-spacing: 0.01em;
+      font-weight: 600;
+    }
+
+    .subtitle {
+      color: var(--text-soft);
+      margin-top: 8px;
+      max-width: 58ch;
+      line-height: 1.5;
+      font-size: clamp(0.92rem, 2.2vw, 1rem);
+    }
+
+    .progress-wrap {
+      margin-top: 18px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      height: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.35s ease;
+      position: relative;
+    }
+
+    .progress::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+      transform: translateX(-100%);
+      animation: progressGlow 2.2s infinite;
+    }
+
+    @keyframes progressGlow {
+      to { transform: translateX(130%); }
+    }
+
+    .progress-meta {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-soft);
+      font-size: 0.92rem;
+    }
+
+    .badge {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.05);
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+
+    .badge.pop {
+      transform: scale(1.06);
+      background: rgba(232, 168, 201, 0.2);
+    }
+
+    .playfield {
+      margin-top: 24px;
+      height: min(480px, calc(100vh - 320px));
+      min-height: 320px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: linear-gradient(180deg, rgba(10, 10, 14, 0.2), rgba(255, 255, 255, 0.03));
+      position: relative;
+      overflow: hidden;
+    }
+
+    .playfield::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(circle, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+      background-size: 26px 26px;
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .heart {
+      --size: 38px;
+      width: var(--size);
+      height: var(--size);
+      position: absolute;
+      transform: rotate(-45deg) scale(0.9);
+      border-radius: 10px 10px 0 0;
+      background: linear-gradient(145deg, #f4bbd6, #cda4ef);
+      box-shadow: 0 8px 22px rgba(196, 133, 178, 0.45);
+      cursor: pointer;
+      animation: appear 0.22s ease-out forwards, pulse 1.3s ease-in-out infinite;
+      transition: filter 0.2s ease;
+      border: none;
+    }
+
+    .heart::before,
+    .heart::after {
+      content: "";
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: inherit;
+    }
+
+    .heart::before { top: -50%; left: 0; }
+    .heart::after { left: 50%; top: 0; }
+
+    .heart:hover {
+      filter: brightness(1.1);
+    }
+
+    .heart.remove {
+      animation: vanish 0.25s ease forwards;
+    }
+
+    @keyframes appear {
+      from { opacity: 0; transform: rotate(-45deg) scale(0.35); }
+      to { opacity: 1; transform: rotate(-45deg) scale(1); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 8px 22px rgba(196, 133, 178, 0.35); }
+      50% { box-shadow: 0 10px 30px rgba(196, 133, 178, 0.55); }
+    }
+
+    @keyframes vanish {
+      to { opacity: 0; transform: rotate(-45deg) scale(0.2); }
+    }
+
+    /* ================== FASE 2 ================== */
+    .romance {
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 22px;
+      text-align: center;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .romance::before,
+    .romance::after {
+      content: "";
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      filter: blur(42px);
+      opacity: 0.25;
+      pointer-events: none;
+    }
+
+    .romance::before {
+      top: -80px;
+      left: -70px;
+      background: #e9b7d5;
+      animation: floatA 8s ease-in-out infinite;
+    }
+
+    .romance::after {
+      bottom: -90px;
+      right: -50px;
+      background: #c5a8f3;
+      animation: floatB 10s ease-in-out infinite;
+    }
+
+    @keyframes floatA {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(25px, 18px); }
+    }
+
+    @keyframes floatB {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(-20px, -12px); }
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(12px);
+      animation: fadeUp 0.7s ease forwards;
+    }
+
+    .reveal:nth-child(1) { animation-delay: 0.15s; }
+    .reveal:nth-child(2) { animation-delay: 0.35s; }
+    .reveal:nth-child(3) { animation-delay: 0.58s; }
+
+    @keyframes fadeUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .success {
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      font-weight: 640;
+      letter-spacing: 0.01em;
+      max-width: 18ch;
+    }
+
+    .letter {
+      max-width: 62ch;
+      color: var(--text-soft);
+      font-size: clamp(1rem, 2.25vw, 1.08rem);
+      line-height: 1.8;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: clamp(18px, 3vw, 24px);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+      text-wrap: pretty;
+    }
+
+    .btn-audio {
+      margin-top: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: var(--text-main);
+      background: linear-gradient(150deg, rgba(232, 168, 201, 0.2), rgba(195, 166, 246, 0.18));
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 0.98rem;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-audio:hover {
+      transform: translateY(-2px);
+      background: linear-gradient(150deg, rgba(232, 168, 201, 0.32), rgba(195, 166, 246, 0.3));
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+    }
+
+    .btn-audio:active {
+      transform: translateY(0);
+    }
+
+    .tiny-note {
+      font-size: 0.82rem;
+      color: #b5aacc;
+    }
+
+    @media (max-width: 720px) {
+      .panel {
+        min-height: 92vh;
+      }
+
+      .playfield {
+        height: min(420px, calc(100vh - 360px));
+      }
+
+      .heart {
+        --size: 34px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="panel" aria-live="polite">
+      <!-- FASE 1: mini juego -->
+      <section id="phaseGame" class="phase">
+        <header class="game-header">
+          <div>
+            <h1 class="title">Latidos de Luz</h1>
+            <p class="subtitle">
+              Haz clic en los corazones que aparecen para completar la conexión. Cada latido suma y, si dudas demasiado,
+              algunos se desvanecen en silencio.
+            </p>
+          </div>
+          <span id="statusBadge" class="badge">Inicio</span>
+        </header>
+
+        <div class="progress-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="progressBar" class="progress"></div>
+        </div>
+        <div class="progress-meta">
+          <small>Conexión emocional</small>
+          <strong id="progressText">0%</strong>
+        </div>
+
+        <div id="playfield" class="playfield" aria-label="Zona de juego interactiva"></div>
+      </section>
+
+      <!-- FASE 2: contenido romántico desbloqueado -->
+      <section id="phaseLove" class="phase hidden">
+        <div class="romance">
+          <h2 class="success reveal">Lo lograste… abriste una puerta que no se ve, pero se siente.</h2>
+          <p class="letter reveal">
+            Si llegaste hasta aquí, es porque tu forma de mirar el mundo todavía cree en los detalles.
+            En lo que se construye despacio, en lo que late con calma y permanece.
+            Esta carta no promete perfección: promete presencia, cuidado y ese tipo de amor que elige quedarse
+            incluso en los días grises.
+            <br /><br />
+            Gracias por pulsar cada corazón como si fuera un pequeño “sí”.
+            A veces, así comienzan las historias que valen la pena.
+          </p>
+          <div class="reveal">
+            <button id="audioBtn" class="btn-audio">▶ Reproducir mensaje</button>
+            <p class="tiny-note">(Audio de ejemplo: reemplaza <code>tu-audio.mp3</code> por tu archivo.)</p>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      // ========================== Configuración ==========================
+      const GOAL = 100;
+      const HEART_POINTS = 10;
+      const SPAWN_INTERVAL_MS = 780;
+      const HEART_LIFETIME_MS = 2100;
+
+      // ========================== Referencias DOM ========================
+      const playfield = document.getElementById("playfield");
+      const progressBar = document.getElementById("progressBar");
+      const progressText = document.getElementById("progressText");
+      const statusBadge = document.getElementById("statusBadge");
+      const phaseGame = document.getElementById("phaseGame");
+      const phaseLove = document.getElementById("phaseLove");
+      const progressWrap = document.querySelector(".progress-wrap");
+      const audioBtn = document.getElementById("audioBtn");
+
+      // Placeholder de audio: reemplazar por archivo real si se desea.
+      const audio = new Audio("tu-audio.mp3");
+
+      // ========================== Estado =================================
+      let progress = 0;
+      let unlocked = false;
+      let spawnTimer = null;
+
+      // ========================== Funciones ==============================
+      function updateProgress(nextValue) {
+        progress = Math.min(GOAL, nextValue);
+        progressBar.style.width = `${progress}%`;
+        progressText.textContent = `${progress}%`;
+        progressWrap.setAttribute("aria-valuenow", String(progress));
+
+        // Microinteracción para el estado
+        statusBadge.classList.remove("pop");
+        void statusBadge.offsetWidth; // reinicia animación
+        statusBadge.classList.add("pop");
+
+        if (progress < 30) statusBadge.textContent = "Calentando";
+        else if (progress < 70) statusBadge.textContent = "En sintonía";
+        else if (progress < GOAL) statusBadge.textContent = "Casi ahí";
+        else statusBadge.textContent = "Conexión completa";
+
+        if (progress >= GOAL && !unlocked) {
+          unlockRomance();
+        }
+      }
+
+      function randomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function createHeart() {
+        if (unlocked) return;
+
+        const heart = document.createElement("button");
+        heart.className = "heart";
+        heart.type = "button";
+        heart.setAttribute("aria-label", "Corazón interactivo");
+
+        const fieldRect = playfield.getBoundingClientRect();
+        const size = window.innerWidth < 720 ? 34 : 38;
+        const maxX = Math.max(8, fieldRect.width - size - 8);
+        const maxY = Math.max(8, fieldRect.height - size - 8);
+
+        heart.style.left = `${randomInt(8, maxX)}px`;
+        heart.style.top = `${randomInt(8, maxY)}px`;
+
+        const removeHeart = () => {
+          heart.classList.add("remove");
+          setTimeout(() => heart.remove(), 220);
+        };
+
+        const lifeTimeout = setTimeout(removeHeart, HEART_LIFETIME_MS + randomInt(-280, 260));
+
+        heart.addEventListener("click", () => {
+          clearTimeout(lifeTimeout);
+          updateProgress(progress + HEART_POINTS);
+          removeHeart();
+        });
+
+        playfield.appendChild(heart);
+      }
+
+      function startGame() {
+        spawnTimer = setInterval(createHeart, SPAWN_INTERVAL_MS);
+      }
+
+      function unlockRomance() {
+        unlocked = true;
+        clearInterval(spawnTimer);
+
+        // Eliminar corazones que aún queden en pantalla.
+        playfield.querySelectorAll(".heart").forEach((heart, index) => {
+          setTimeout(() => {
+            heart.classList.add("remove");
+            setTimeout(() => heart.remove(), 220);
+          }, index * 20);
+        });
+
+        setTimeout(() => {
+          phaseGame.classList.add("hidden");
+          phaseLove.classList.remove("hidden");
+        }, 420);
+      }
+
+      // Botón de audio con control de estado amigable.
+      audioBtn.addEventListener("click", async () => {
+        try {
+          if (audio.paused) {
+            await audio.play();
+            audioBtn.textContent = "⏸ Pausar mensaje";
+          } else {
+            audio.pause();
+            audioBtn.textContent = "▶ Reproducir mensaje";
+          }
+        } catch (error) {
+          audioBtn.textContent = "No se pudo reproducir";
+          console.error("Error al reproducir audio:", error);
+        }
+      });
+
+      audio.addEventListener("ended", () => {
+        audioBtn.textContent = "▶ Reproducir mensaje";
+      });
+
+      // Inicio de la experiencia.
+      startGame();
+    })();
+  </script>
+</body>
+</html>
